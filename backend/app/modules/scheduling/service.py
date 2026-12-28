@@ -31,6 +31,7 @@ from app.modules.scheduling.intervals import (
     effective_for_day,
     format_minutes,
     generate_slots,
+    intervals_overlap,
     local_boundary_to_utc,
     to_minutes,
 )
@@ -797,6 +798,133 @@ async def delete_time_off(
 # ---------------------------------------------------------------------------
 
 
+async def ensure_service_available_for_employee(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    service: Service,
+    employee: Employee,
+) -> None:
+    link_exists = (
+        await session.scalar(
+            select(EmployeeService.employee_id).where(
+                EmployeeService.tenant_id == tenant_id,
+                EmployeeService.employee_id == employee.id,
+                EmployeeService.service_id == service.id,
+            )
+        )
+        is not None
+    )
+    if not service.is_active or employee.status != EmployeeStatus.ACTIVE.value or not link_exists:
+        raise ValidationAppError(
+            "Услуга недоступна для выбранного сотрудника",
+            code="SERVICE_NOT_AVAILABLE_FOR_EMPLOYEE",
+            details={"service_id": str(service.id), "employee_id": str(employee.id)},
+        )
+
+
+async def _effective_day_schedule(
+    session: AsyncSession,
+    *,
+    tenant_id: uuid.UUID,
+    employee_id: uuid.UUID,
+    day: date,
+) -> list[tuple[int, int]]:
+    weekly = await _load_weekly(session, tenant_id=tenant_id, employee_id=employee_id)
+    overrides = await _load_overrides(
+        session, tenant_id=tenant_id, employee_id=employee_id, date_from=day, date_to=day
+    )
+    intervals_map = await _load_override_intervals(session, override_ids=[item.id for item in overrides])
+    override = None
+    if overrides:
+        override = _override_data(overrides[0], intervals_map.get(overrides[0].id, []))
+    time_off = await _load_time_off(
+        session, tenant_id=tenant_id, employee_id=employee_id, date_from=day, date_to=day
+    )
+    is_off = any(TimeOffRange(item.start_date, item.end_date).covers(day) for item in time_off)
+    return effective_for_day(
+        weekday=day.weekday(),
+        weekly_rules=_weekly_tuples(weekly),
+        override_kind=override.kind if override is not None else None,
+        override_intervals=override.intervals if override is not None else (),
+        is_time_off=is_off,
+    )
+
+
+async def ensure_slot_bookable(
+    session: AsyncSession,
+    *,
+    tenant: Tenant,
+    service: Service,
+    employee: Employee,
+    starts_at: datetime,
+    exclude_appointment_id: uuid.UUID | None = None,
+    now: datetime | None = None,
+) -> None:
+    """Validate that starts_at is a bookable slot for service and employee.
+
+    Structural schedule violations (inactive/unlinked service or employee,
+    outside the booking window, wrong step, buffers not fitting, lead time)
+    raise 422 VALIDATION_ERROR. Overlap with another active appointment raises
+    409 APPOINTMENT_SLOT_CONFLICT. The database exclusion constraint remains
+    the source of truth under concurrency; callers should lock the employee
+    row when they need schedule changes and bookings to serialize.
+    """
+    await ensure_service_available_for_employee(
+        session, tenant_id=tenant.id, service=service, employee=employee
+    )
+    tz = ZoneInfo(tenant.timezone)
+    current = (now or datetime.now(UTC)).astimezone(UTC)
+    start_utc = starts_at.astimezone(UTC)
+    day = start_utc.astimezone(tz).date()
+    today = current.astimezone(tz).date()
+    if not (today <= day <= today + timedelta(days=tenant.max_advance_days)):
+        raise _field_error("starts_at", "Дата записи вне допустимого окна бронирования")
+
+    local_intervals = await _effective_day_schedule(
+        session, tenant_id=tenant.id, employee_id=employee.id, day=day
+    )
+    structural_slots = generate_slots(
+        day=day,
+        local_intervals=local_intervals,
+        tz=tz,
+        duration_minutes=service.duration_minutes,
+        buffer_before_minutes=service.buffer_before_minutes,
+        buffer_after_minutes=service.buffer_after_minutes,
+        slot_step_minutes=tenant.slot_step_minutes,
+        now=current,
+        min_lead_minutes=tenant.min_lead_minutes,
+    )
+    if not any(slot.start_at == start_utc for slot in structural_slots):
+        raise _field_error("starts_at", "Выбранное время недоступно для записи")
+
+    range_start = local_boundary_to_utc(day, 0, tz)
+    range_end = local_boundary_to_utc(day + timedelta(days=1), 0, tz)
+    busy = await load_busy_intervals(
+        session,
+        tenant_id=tenant.id,
+        employee_id=employee.id,
+        range_start=range_start,
+        range_end=range_end,
+        exclude_appointment_id=exclude_appointment_id,
+    )
+    blocked_start = start_utc - timedelta(minutes=service.buffer_before_minutes)
+    ends_at = start_utc + timedelta(minutes=service.duration_minutes)
+    blocked_end = ends_at + timedelta(minutes=service.buffer_after_minutes)
+    if any(
+        intervals_overlap(busy_start, busy_end, blocked_start, blocked_end) for busy_start, busy_end in busy
+    ):
+        raise ConflictError(
+            "Выбранное время уже занято",
+            code="APPOINTMENT_SLOT_CONFLICT",
+            details={
+                "employee_id": str(employee.id),
+                "starts_at": _iso_utc(start_utc),
+                "ends_at": _iso_utc(ends_at),
+            },
+        )
+
+
 async def get_availability(
     session: AsyncSession,
     *,
@@ -815,22 +943,9 @@ async def get_availability(
     if service is None:
         raise NotFoundError("Услуга не найдена")
     employee = await _get_employee(session, tenant_id=tenant.id, employee_id=employee_id)
-    link_exists = (
-        await session.scalar(
-            select(EmployeeService.employee_id).where(
-                EmployeeService.tenant_id == tenant.id,
-                EmployeeService.employee_id == employee.id,
-                EmployeeService.service_id == service.id,
-            )
-        )
-        is not None
+    await ensure_service_available_for_employee(
+        session, tenant_id=tenant.id, service=service, employee=employee
     )
-    if not service.is_active or employee.status != EmployeeStatus.ACTIVE.value or not link_exists:
-        raise ValidationAppError(
-            "Услуга недоступна для выбранного сотрудника",
-            code="SERVICE_NOT_AVAILABLE_FOR_EMPLOYEE",
-            details={"service_id": str(service_id), "employee_id": str(employee_id)},
-        )
 
     tz = ZoneInfo(tenant.timezone)
     current = (now or datetime.now(UTC)).astimezone(UTC)

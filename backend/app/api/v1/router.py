@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.modules.appointments.router import router as appointments_router
 from app.modules.catalog.router import categories_router, services_router
 from app.modules.customers.router import customers_router, tags_router
 from app.modules.employees.router import router as employees_router
@@ -17,3 +18,4 @@ api_router.include_router(categories_router)
 api_router.include_router(services_router)
 api_router.include_router(scheduling_router)
 api_router.include_router(availability_router)
+api_router.include_router(appointments_router)

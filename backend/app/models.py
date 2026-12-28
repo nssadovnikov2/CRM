@@ -1,6 +1,7 @@
 """Import all ORM models so Alembic metadata and relationship resolution see them."""
 
 from app.core.db import Base
+from app.modules.appointments.models import Appointment, AppointmentEvent
 from app.modules.audit.models import AuditLog
 from app.modules.catalog.models import Service, ServiceCategory
 from app.modules.customers.models import Customer, CustomerInteraction, CustomerTag, Tag
@@ -15,6 +16,8 @@ from app.modules.scheduling.models import (
 from app.modules.tenants.models import Tenant
 
 __all__ = [
+    "Appointment",
+    "AppointmentEvent",
     "AuditLog",
     "Base",
     "Customer",

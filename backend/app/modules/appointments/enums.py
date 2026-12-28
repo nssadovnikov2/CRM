@@ -1,0 +1,44 @@
+from enum import StrEnum
+
+
+class AppointmentStatus(StrEnum):
+    BOOKED = "BOOKED"
+    CONFIRMED = "CONFIRMED"
+    COMPLETED = "COMPLETED"
+    CANCELLED = "CANCELLED"
+    NO_SHOW = "NO_SHOW"
+
+
+class DiscountType(StrEnum):
+    NONE = "NONE"
+    PERCENT = "PERCENT"
+    FIXED = "FIXED"
+
+
+class AppointmentEventType(StrEnum):
+    CREATED = "CREATED"
+    UPDATED = "UPDATED"
+    RESCHEDULED = "RESCHEDULED"
+    CONFIRMED = "CONFIRMED"
+    CANCELLED = "CANCELLED"
+    COMPLETED = "COMPLETED"
+    NO_SHOW = "NO_SHOW"
+    PAYMENT_RECORDED = "PAYMENT_RECORDED"
+    REFUND_RECORDED = "REFUND_RECORDED"
+
+
+class PaymentStatus(StrEnum):
+    NOT_REQUIRED = "NOT_REQUIRED"
+    UNPAID = "UNPAID"
+    REFUNDED = "REFUNDED"
+    PARTIALLY_PAID = "PARTIALLY_PAID"
+    PAID = "PAID"
+
+
+class AppointmentAction(StrEnum):
+    CONFIRM = "CONFIRM"
+    CANCEL = "CANCEL"
+    COMPLETE = "COMPLETE"
+    NO_SHOW = "NO_SHOW"
+    EDIT = "EDIT"
+    EDIT_COMMENTS = "EDIT_COMMENTS"
