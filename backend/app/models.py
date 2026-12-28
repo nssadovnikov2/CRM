@@ -6,6 +6,12 @@ from app.modules.catalog.models import Service, ServiceCategory
 from app.modules.customers.models import Customer, CustomerInteraction, CustomerTag, Tag
 from app.modules.employees.models import Employee, EmployeeService
 from app.modules.iam.models import RefreshToken, TenantMembership, User
+from app.modules.scheduling.models import (
+    ScheduleOverride,
+    ScheduleOverrideInterval,
+    TimeOff,
+    WeeklyScheduleRule,
+)
 from app.modules.tenants.models import Tenant
 
 __all__ = [
@@ -17,10 +23,14 @@ __all__ = [
     "Employee",
     "EmployeeService",
     "RefreshToken",
+    "ScheduleOverride",
+    "ScheduleOverrideInterval",
     "Service",
     "ServiceCategory",
     "Tag",
     "Tenant",
     "TenantMembership",
+    "TimeOff",
     "User",
+    "WeeklyScheduleRule",
 ]

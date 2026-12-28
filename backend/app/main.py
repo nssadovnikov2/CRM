@@ -17,6 +17,8 @@ OPENAPI_TAGS = [
     {"name": "employees", "description": "Сотрудники и привязка услуг"},
     {"name": "service-categories", "description": "Категории услуг"},
     {"name": "services", "description": "Каталог услуг"},
+    {"name": "scheduling", "description": "Расписание сотрудников, исключения и отсутствия"},
+    {"name": "availability", "description": "Расчёт свободных слотов для записи"},
     {"name": "health", "description": "Проверки доступности сервиса"},
 ]
 
