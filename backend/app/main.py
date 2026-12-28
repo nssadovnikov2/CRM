@@ -12,6 +12,11 @@ OPENAPI_TAGS = [
     {"name": "auth", "description": "Аутентификация, сессии и текущий пользователь"},
     {"name": "users", "description": "Пользователи и доступы организации"},
     {"name": "tenant", "description": "Организация и её настройки"},
+    {"name": "customers", "description": "Клиенты, их теги и история взаимодействий"},
+    {"name": "tags", "description": "Теги клиентов"},
+    {"name": "employees", "description": "Сотрудники и привязка услуг"},
+    {"name": "service-categories", "description": "Категории услуг"},
+    {"name": "services", "description": "Каталог услуг"},
     {"name": "health", "description": "Проверки доступности сервиса"},
 ]
 

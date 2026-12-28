@@ -457,9 +457,7 @@ async def _get_membership(
     return membership
 
 
-async def get_user(
-    session: AsyncSession, *, tenant_id: uuid.UUID, user_id: uuid.UUID
-) -> TenantUserRead:
+async def get_user(session: AsyncSession, *, tenant_id: uuid.UUID, user_id: uuid.UUID) -> TenantUserRead:
     membership = await _get_membership(session, tenant_id=tenant_id, user_id=user_id)
     return membership_to_read(membership)
 

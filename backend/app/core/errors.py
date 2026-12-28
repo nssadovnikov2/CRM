@@ -124,9 +124,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         if exc.status_code == 404:
-            return error_response(
-                request, status_code=404, code="NOT_FOUND", message="Ресурс не найден"
-            )
+            return error_response(request, status_code=404, code="NOT_FOUND", message="Ресурс не найден")
         if exc.status_code == 405:
             return error_response(
                 request, status_code=405, code="METHOD_NOT_ALLOWED", message="Метод не поддерживается"

@@ -28,7 +28,5 @@ class Tenant(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     min_lead_minutes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     max_advance_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("90"))
     reminder_hours_before: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("24"))
-    cancellation_cutoff_hours: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=text("3")
-    )
+    cancellation_cutoff_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("3"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))

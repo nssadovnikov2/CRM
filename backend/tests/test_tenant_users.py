@@ -34,15 +34,11 @@ async def test_get_and_update_tenant(client, tenant_factory):
     assert body["slot_step_minutes"] == 30
     assert body["min_lead_minutes"] == 60
 
-    invalid_tz = await client.patch(
-        "/api/v1/tenant", headers=headers, json={"timezone": "Mars/Olympus"}
-    )
+    invalid_tz = await client.patch("/api/v1/tenant", headers=headers, json={"timezone": "Mars/Olympus"})
     assert invalid_tz.status_code == 409
     assert invalid_tz.json()["error"]["code"] == "INVALID_TIMEZONE"
 
-    invalid_currency = await client.patch(
-        "/api/v1/tenant", headers=headers, json={"currency": "rub"}
-    )
+    invalid_currency = await client.patch("/api/v1/tenant", headers=headers, json={"currency": "rub"})
     assert invalid_currency.status_code == 422
 
     unknown_field = await client.patch(
@@ -119,9 +115,7 @@ async def test_users_crud_and_password_reset(client, tenant_factory):
     )
     assert blocked_login.status_code == 403
 
-    reactivated = await client.patch(
-        f"/api/v1/users/{manager_id}", headers=headers, json={"is_active": True}
-    )
+    reactivated = await client.patch(f"/api/v1/users/{manager_id}", headers=headers, json={"is_active": True})
     assert reactivated.status_code == 200
 
     # Manager gets a session, then admin resets the password -> session is revoked.

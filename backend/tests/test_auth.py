@@ -85,9 +85,7 @@ async def test_refresh_requires_cookie_and_valid_origin(client, tenant_factory):
 
     tenant = await tenant_factory()
     await login(client, tenant)
-    bad_origin = await client.post(
-        "/api/v1/auth/refresh", headers={"Origin": "https://evil.example.com"}
-    )
+    bad_origin = await client.post("/api/v1/auth/refresh", headers={"Origin": "https://evil.example.com"})
     assert bad_origin.status_code == 403
     assert bad_origin.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED"
 
@@ -157,19 +155,13 @@ async def test_login_requires_tenant_selection_and_switch(client, tenant_factory
     data = await login(client, tenant_a, tenant_slug=tenant_a.slug)
     assert data["tenant"]["slug"] == tenant_a.slug
 
-    switched = await client.post(
-        "/api/v1/auth/switch-tenant", json={"tenant_slug": tenant_b.slug}
-    )
+    switched = await client.post("/api/v1/auth/switch-tenant", json={"tenant_slug": tenant_b.slug})
     assert switched.status_code == 200
     assert switched.json()["tenant"]["slug"] == tenant_b.slug
-    me = await client.get(
-        "/api/v1/auth/me", headers=bearer(switched.json()["access_token"])
-    )
+    me = await client.get("/api/v1/auth/me", headers=bearer(switched.json()["access_token"]))
     assert me.json()["tenant"]["slug"] == tenant_b.slug
 
-    denied_switch = await client.post(
-        "/api/v1/auth/switch-tenant", json={"tenant_slug": "does-not-exist"}
-    )
+    denied_switch = await client.post("/api/v1/auth/switch-tenant", json={"tenant_slug": "does-not-exist"})
     assert denied_switch.status_code == 403
     assert denied_switch.json()["error"]["code"] == "TENANT_ACCESS_DENIED"
 

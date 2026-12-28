@@ -35,15 +35,19 @@ def apply_migrations() -> None:
 async def _truncate_all() -> None:
     async with engine.begin() as conn:
         rows = (
-            await conn.execute(
-                text(
-                    "SELECT tablename FROM pg_tables "
-                    "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+            (
+                await conn.execute(
+                    text(
+                        "SELECT tablename FROM pg_tables "
+                        "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         if rows:
-            await conn.execute(text(f'TRUNCATE TABLE {", ".join(rows)} RESTART IDENTITY CASCADE'))
+            await conn.execute(text(f"TRUNCATE TABLE {', '.join(rows)} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture(autouse=True)

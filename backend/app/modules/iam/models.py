@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     UniqueConstraint,
@@ -38,7 +39,33 @@ class TenantMembership(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "user_id", name="uq_tenant_memberships_tenant_user"),
         CheckConstraint("role IN ('ADMIN', 'EMPLOYEE', 'CUSTOMER')", name="role_valid"),
+        ForeignKeyConstraint(
+            ["tenant_id", "employee_id"],
+            ["employees.tenant_id", "employees.id"],
+            name="fk_tenant_memberships_tenant_employee",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "customer_id"],
+            ["customers.tenant_id", "customers.id"],
+            name="fk_tenant_memberships_tenant_customer",
+            ondelete="RESTRICT",
+        ),
         Index("ix_tenant_memberships_tenant_role", "tenant_id", "role"),
+        Index(
+            "uq_tenant_memberships_tenant_employee",
+            "tenant_id",
+            "employee_id",
+            unique=True,
+            postgresql_where=text("employee_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_tenant_memberships_tenant_customer",
+            "tenant_id",
+            "customer_id",
+            unique=True,
+            postgresql_where=text("customer_id IS NOT NULL"),
+        ),
     )
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -48,7 +75,6 @@ class TenantMembership(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     role: Mapped[str] = mapped_column(String(16), nullable=False)
-    # FKs to employees/customers are added in the migration that creates those tables.
     employee_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
     customer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))

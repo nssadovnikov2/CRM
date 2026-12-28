@@ -3,7 +3,7 @@ import uuid
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, ValidationAppError
@@ -68,6 +68,14 @@ async def update_tenant(
 
     if not changes:
         return tenant
+
+    if "currency" in changes:
+        # While the organization has no appointments/payments yet, services follow the new currency.
+        from app.modules.catalog.models import Service
+
+        await session.execute(
+            update(Service).where(Service.tenant_id == tenant.id).values(currency=tenant.currency)
+        )
 
     record_audit(
         session,
