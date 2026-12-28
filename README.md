@@ -3,7 +3,23 @@
 Модульный монолит для сервисного бизнеса, работающего по предварительной записи:
 массажные кабинеты, салоны красоты, косметология, частные клиники, студии и сервисные центры.
 
-**Текущий статус:** завершён этап проектирования (Этап 1). Реализация начнётся после согласования архитектуры.
+**Текущий статус:** итерация 1 завершена — backend-фундамент, IAM (JWT + refresh rotation), организации, пользователи и аудит. Далее по плану: справочники (клиенты, сотрудники, услуги), расписание и записи.
+
+## Быстрый старт (dev)
+
+Требуется Docker Desktop.
+
+```bash
+cp .env.development.example .env
+make up                                   # PostgreSQL + API с применением миграций
+make create-tenant ARGS='--name "Массажный кабинет «Баланс»" --slug balance --admin-email admin@balance-crm.ru --admin-password admin12345678'
+make test                                 # pytest на отдельной БД crm_test
+```
+
+- API: http://localhost:8000
+- Swagger UI: http://localhost:8000/api/docs
+- Health: `GET /health/live`, `GET /health/ready`
+- Проверка линтеров и типов: `make lint`
 
 ## Документация
 
