@@ -12,6 +12,7 @@ from app.core.text import normalize_email
 from app.modules.audit.service import record_audit
 from app.modules.iam.enums import Role
 from app.modules.iam.models import TenantMembership, User
+from app.modules.notifications.defaults import ensure_default_templates
 from app.modules.tenants.models import Tenant
 from app.modules.tenants.schemas import TenantBootstrap, TenantUpdate
 
@@ -130,6 +131,8 @@ async def bootstrap_tenant(session: AsyncSession, data: TenantBootstrap) -> Boot
     )
     session.add(membership)
     await session.flush()
+
+    await ensure_default_templates(session, tenant.id)
 
     record_audit(
         session,

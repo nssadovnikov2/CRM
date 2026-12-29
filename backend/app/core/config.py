@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_starttls: bool = True
     notification_poll_interval_seconds: float = 2.0
+    notification_batch_size: int = Field(default=20, ge=1, le=200)
+    notification_lease_seconds: int = Field(default=300, ge=10, le=86400)
+    notification_max_attempts: int = Field(default=5, ge=1, le=20)
+    notification_retry_base_seconds: int = Field(default=60, ge=1, le=86400)
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -7,6 +7,8 @@ from app.modules.catalog.models import Service, ServiceCategory
 from app.modules.customers.models import Customer, CustomerInteraction, CustomerTag, Tag
 from app.modules.employees.models import Employee, EmployeeService
 from app.modules.iam.models import RefreshToken, TenantMembership, User
+from app.modules.notifications.models import Notification, NotificationTemplate
+from app.modules.payments.models import Payment
 from app.modules.scheduling.models import (
     ScheduleOverride,
     ScheduleOverrideInterval,
@@ -25,6 +27,9 @@ __all__ = [
     "CustomerTag",
     "Employee",
     "EmployeeService",
+    "Notification",
+    "NotificationTemplate",
+    "Payment",
     "RefreshToken",
     "ScheduleOverride",
     "ScheduleOverrideInterval",

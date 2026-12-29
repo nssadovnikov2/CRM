@@ -12,7 +12,7 @@ build:
 	$(DC) build
 
 logs:
-	$(DC) logs -f api
+	$(DC) logs -f api worker
 
 ps:
 	$(DC) ps
